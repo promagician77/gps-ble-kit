@@ -1,0 +1,10 @@
+{
+  "headers": [
+    { "source": "/(.*)", "headers": [
+      { "key": "X-Robots-Tag", "value": "noindex, nofollow" },
+      { "key": "X-Content-Type-Options", "value": "nosniff" },
+      { "key": "Permissions-Policy", "value": "bluetooth=(self), geolocation=(self)" }
+    ]},
+    { "source": "/(src|tests)/(.*)", "headers": [ { "key": "Content-Type", "value": "text/javascript; charset=utf-8" } ] }
+  ]
+}

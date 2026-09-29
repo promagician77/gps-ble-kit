@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<meta name="robots" content="noindex, nofollow">
+<title>GPS + Bluetooth test bench</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<style>
+:root{
+  --ink:#16201F;--sub:#5B6766;--line:#DDE3E2;--soft:#F4F7F6;--teal:#0F6E6E;--ok:#18794E;--warn:#A15C07;--bad:#B42318;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  box-sizing:border-box;color-scheme:light;
+  padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+}
+*,*::before,*::after{box-sizing:inherit}
+html{background:#fff}
+body{margin:0;background:#fff;color:var(--ink);font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",sans-serif;-webkit-font-smoothing:antialiased}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+.wrap{max-width:1100px;margin:0 auto;padding:0 20px}
+.top{border-bottom:1px solid var(--line);padding:18px 0 14px}
+.top h1{margin:0;font-size:19px;font-weight:650}
+.top p{margin:2px 0 0;color:var(--sub);font-size:14px}
+.support{margin:18px 0 0;padding:10px 14px;border-radius:8px;font-size:14px;background:var(--soft);color:var(--sub)}
+.support.no{background:#FEF3E7;color:#7A4306}
+.bench{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;margin:18px 0 8px}
+.box{border:1px solid var(--line);border-radius:10px;min-width:0;display:flex;flex-direction:column}
+.bh{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.bh h2{margin:0;font-size:14px;font-weight:650}
+.bh span{font-size:13px;color:var(--sub)}
+.bb{padding:14px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.btn{border:1px solid var(--line);background:#fff;border-radius:7px;padding:8px 12px;font-size:14px;font-weight:550}
+.btn.pri{background:var(--teal);border-color:var(--teal);color:#fff}
+.btn.sm{padding:4px 9px;font-size:12.5px}
+.btn:disabled{opacity:.45;cursor:default}
+input[type=text]{border:1px solid var(--line);border-radius:7px;padding:7px 10px;font-size:13.5px;font-family:var(--mono);min-width:0;flex:1}
+.hint{font-size:13px;color:var(--sub);margin:8px 0 0}
+.state{font-size:13px;margin-top:10px;color:var(--sub)}
+.state b{color:var(--ink)}
+.svc{border-top:1px solid var(--line);margin-top:12px;padding-top:10px}
+.svc h3{margin:0 0 6px;font-size:13.5px;font-weight:650}
+.svc h3 small{font-family:var(--mono);font-weight:400;color:var(--sub);font-size:11.5px;display:block;word-break:break-all}
+.ch{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;padding:6px 0;border-bottom:1px dashed var(--line);font-size:13px}
+.ch:last-child{border-bottom:0}
+.ch small{display:block;color:var(--sub);font-family:var(--mono);font-size:11.5px;word-break:break-all}
+.ch .val{grid-column:1/-1;font-family:var(--mono);font-size:12px;color:var(--teal)}
+.fix{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.fix div{background:var(--soft);border-radius:8px;padding:8px 10px;font-size:12px;color:var(--sub)}
+.fix b{display:block;color:var(--ink);font-size:16px;font-weight:600;font-family:var(--mono);font-variant-numeric:tabular-nums;word-break:break-all}
+.badge{font-size:12px;font-weight:650;border-radius:999px;padding:2px 9px}
+.badge.ok{background:#E3F4EA;color:var(--ok)}
+.badge.wait{background:#FEF3E7;color:var(--warn)}
+.badge.off{background:var(--soft);color:var(--sub)}
+.trail{margin-top:10px;border:1px solid var(--line);border-radius:8px;background:#FBFCFC}
+.trail svg{display:block;width:100%;height:170px}
+.src{font-size:12.5px;color:var(--sub);margin-top:8px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.log{grid-column:1/-1}
+.log pre{margin:0;height:180px;overflow:auto;font:12px/1.5 var(--mono);padding:10px 14px;background:#0F1716;color:#CFE3DF;border-radius:0 0 10px 10px;white-space:pre-wrap;word-break:break-all}
+.log pre .pk{color:#7FA8A2}
+.log pre .ok{color:#8BE0B4}
+.log pre .bad{color:#FF9B8F}
+.notes{max-width:700px;margin:40px 0 70px}
+.notes h2{font-size:19px;margin:36px 0 8px;font-weight:650}
+.notes p{margin:0 0 12px}
+.notes ol,.notes ul{margin:0 0 12px;padding-left:22px}
+.notes li{margin:0 0 8px}
+.notes code{font:13.5px var(--mono);background:var(--soft);padding:1px 5px;border-radius:4px}
+.notes .foot{margin-top:40px;border-top:1px solid var(--line);padding-top:12px;font-size:13px;color:var(--sub)}
+a{color:var(--teal)}
+@media (max-width:860px){.bench{grid-template-columns:1fr}}
+@media (max-width:420px){.wrap{padding:0 14px}.fix{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <h1>GPS + Bluetooth test bench</h1>
+  <p>For your app post, from Josinaldo. Everything runs in your browser; nothing is uploaded.</p>
+</div></header>
+
+<main class="wrap">
+  <p class="support" id="support"></p>
+
+  <div class="bench">
+    <section class="box" aria-labelledby="dev-h">
+      <div class="bh"><h2 id="dev-h">Your device</h2><span id="devname">Not connected</span></div>
+      <div class="bb">
+        <div class="row">
+          <button class="btn pri" id="connect">Connect to a device</button>
+          <button class="btn" id="disconnect" disabled>Disconnect</button>
+        </div>
+        <div class="row" style="margin-top:10px">
+          <input type="text" id="custom" placeholder="Custom service UUID (optional)" aria-label="Custom service UUID">
+        </div>
+        <p class="hint">If your device uses its own service UUID, paste it here before connecting. Browsers only show services they're told to look for.</p>
+        <div class="state" id="state"></div>
+        <div id="services"></div>
+      </div>
+    </section>
+
+    <section class="box" aria-labelledby="gps-h">
+      <div class="bh"><h2 id="gps-h">Decoded position</h2><span class="badge off" id="fixbadge">No data yet</span></div>
+      <div class="bb">
+        <div class="fix">
+          <div><b id="f-lat">-</b>Latitude</div>
+          <div><b id="f-lon">-</b>Longitude</div>
+          <div><b id="f-sat">-</b>Satellites</div>
+          <div><b id="f-spd">-</b>Speed, km/h</div>
+          <div><b id="f-alt">-</b>Altitude, m</div>
+          <div><b id="f-time">-</b>Time</div>
+        </div>
+        <div class="trail"><svg id="trail" viewBox="0 0 400 170" role="img" aria-label="Recent track"></svg></div>
+        <div class="src"><span id="source">Source: none</span><a id="osm" href="#" target="_blank" rel="noopener" hidden>Open on a map</a></div>
+        <div class="row" style="margin-top:12px">
+          <button class="btn" id="replay">No device? Replay a sample</button>
+          <button class="btn" id="phone">Compare with this phone's GPS</button>
+        </div>
+        <p class="hint" id="phoneout"></p>
+      </div>
+    </section>
+
+    <section class="box log" aria-labelledby="log-h">
+      <div class="bh"><h2 id="log-h">Raw data, as it arrives</h2><span id="stats">0 packets, 0 sentences</span></div>
+      <pre id="log" aria-live="off"></pre>
+    </section>
+  </div>
+
+  <article class="notes">
+    <h2>Why I built this instead of a portfolio page</h2>
+    <p>Your post is short, and the details are under NDA, so I didn't want to guess at features. The first thing I'd need on day one is the same either way: to talk to your device and see exactly what it sends. So I built that part.</p>
+    <p>If you open this page in Chrome on Android or on a computer, you can connect to your hardware right now. After the NDA, a screenshot of the "Your device" panel tells me a lot: whether it streams standard GPS sentences over a serial-style service, uses the official Bluetooth location service, or has its own format.</p>
+    <p>The part underneath that matters most is the parser. Bluetooth sends small packets, often 20 bytes, so a single GPS sentence arrives in pieces, and one packet can hold the end of one sentence and the start of the next. The raw log shows that happening during the replay. The parser reassembles them, rejects corrupted ones by checksum, and has ten tests. It's the same logic I'd carry into the app.</p>
+
+    <h2>What I'd ask you first</h2>
+    <ol>
+      <li><b>Is the device yours, or off the shelf?</b> If it's custom, do you have its Bluetooth documentation or the firmware source?</li>
+      <li><b>Where does the position come from?</b> The device's own GPS chip, or the phone's?</li>
+      <li><b>Does tracking need to continue with the screen off?</b> iPhone is strict about Bluetooth and location in the background. This single answer shapes the whole app, and it also affects App Store review.</li>
+      <li><b>iPhone, Android, or both?</b></li>
+      <li><b>What happens to the data?</b> Shown live only, saved as trips, or sent to a server or other people?</li>
+      <li><b>Maps:</b> is online fine, or do users need offline areas?</li>
+      <li><b>Firmware updates:</b> should the app be able to update the device?</li>
+    </ol>
+
+    <h2>Where apps like this usually break</h2>
+    <ul>
+      <li><b>Reconnecting.</b> The device walks out of range, the phone locks, the Bluetooth radio restarts. The app has to notice and recover quietly. The "Connect" button here already retries with growing delays.</li>
+      <li><b>Background rules.</b> iOS and Android both limit what a backgrounded app can do, and those limits changed across recent Android versions. They need planning up front, not patching later.</li>
+      <li><b>Permissions.</b> Newer Android versions split Bluetooth permissions from location, and users deny them more than you'd think. The app needs a clear path back when that happens.</li>
+      <li><b>Battery.</b> How often the device sends data costs battery on both sides. It's usually worth agreeing on a rate early.</li>
+    </ul>
+
+    <h2>How I'd start</h2>
+    <p>First, a bare app on both platforms that finds your device, stays connected, and logs its data, tested with your hardware in hand. Only then the screens and features on top. I'd rather give you a real timeline after seeing the device docs than a guess now.</p>
+    <p>The code for this page is small and readable: <a href="/src/nmea.js">nmea.js</a> (parser), <a href="/src/ble.js">ble.js</a> (Bluetooth), <a href="/tests/nmea.test.mjs">nmea.test.mjs</a> (tests).</p>
+    <p class="foot">The replay is a made-up walk, clearly marked as a sample. Nothing you connect to leaves your browser.</p>
+  </article>
+</main>
+
+<script type="module">
+import { NmeaStream, FixTracker } from './src/nmea.js';
+import { sampleSentences, toBlePackets } from './src/sample.js';
+import { DEFAULT_SERVICES, nameOf, props, decode, autoReconnect } from './src/ble.js';
+
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+let device = null, reconnector = null, replayTimer = null, packets = 0;
+const listening = new Map(); // uuid -> characteristic
+const tracker = new FixTracker();
+const stream = new NmeaStream(onSentence);
+
+// ---------- support check ----------
+const supported = 'bluetooth' in navigator;
+$('support').className = 'support' + (supported ? '' : ' no');
+$('support').textContent = supported
+  ? 'This browser can talk to Bluetooth devices. Turn your device on, then press Connect.'
+  : "This browser can't talk to Bluetooth devices directly. Open this page in Chrome on Android, Windows, or Mac to connect your hardware. iPhone browsers don't allow it, but the real app will. The replay below works everywhere.";
+$('connect').disabled = !supported;
+
+// ---------- log ----------
+const logEl = $('log');
+function log(html) {
+  logEl.insertAdjacentHTML('beforeend', html + '\n');
+  if (logEl.childNodes.length > 800) logEl.textContent = logEl.textContent.slice(-20000);
+  logEl.scrollTop = logEl.scrollHeight;
+}
+function updateStats() { $('stats').textContent = `${packets} packets, ${stream.stats.sentences} sentences, ${stream.stats.badChecksum} bad checksums`; }
+
+// ---------- decoded view ----------
+function onSentence(s) {
+  log(`<span class="ok">  -> ${s.type}${s.fix ? ' fix' : ' no fix'}${s.lat != null ? ` ${s.lat}, ${s.lon}` : ''}</span>`);
+  const c = tracker.update(s);
+  if (!c) return;
+  $('f-lat').textContent = c.lat ?? '-';
+  $('f-lon').textContent = c.lon ?? '-';
+  $('f-sat').textContent = c.satellites ?? '-';
+  $('f-spd').textContent = c.speedKmh ?? '-';
+  $('f-alt').textContent = c.altitudeM ?? '-';
+  $('f-time').textContent = c.time ? c.time.replace(' UTC', '') : '-';
+  const b = $('fixbadge');
+  if (c.fix) { b.className = 'badge ok'; b.textContent = 'GPS fix'; }
+  else { b.className = 'badge wait'; b.textContent = 'Waiting for fix'; }
+  if (c.lat != null) { const o = $('osm'); o.hidden = false; o.href = `https://www.openstreetmap.org/?mlat=${c.lat}&mlon=${c.lon}#map=17/${c.lat}/${c.lon}`; }
+  drawTrail();
+}
+function drawTrail() {
+  const t = tracker.trail, svg = $('trail');
+  if (t.length < 2) { svg.innerHTML = '<text x="200" y="90" text-anchor="middle" font-size="12" fill="#5B6766">Track appears once there is a fix</text>'; return; }
+  const lats = t.map((p) => p[0]), lons = t.map((p) => p[1]);
+  const minLa = Math.min(...lats), maxLa = Math.max(...lats), minLo = Math.min(...lons), maxLo = Math.max(...lons);
+  const k = Math.min(360 / ((maxLo - minLo) || 1e-6), 140 / ((maxLa - minLa) || 1e-6));
+  const pts = t.map(([la, lo]) => [20 + (lo - minLo) * k, 155 - (la - minLa) * k]);
+  const d = pts.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join(' ');
+  const last = pts.at(-1);
+  svg.innerHTML = `<path d="${d}" fill="none" stroke="#0F6E6E" stroke-width="2" stroke-linejoin="round"/><circle cx="${last[0]}" cy="${last[1]}" r="5" fill="#0F6E6E"/><circle cx="${pts[0][0]}" cy="${pts[0][1]}" r="3.5" fill="#fff" stroke="#0F6E6E" stroke-width="1.5"/>`;
+}
+drawTrail();
+
+// ---------- replay ----------
+$('replay').addEventListener('click', () => {
+  if (replayTimer) { clearInterval(replayTimer); replayTimer = null; $('replay').textContent = 'No device? Replay a sample'; return; }
+  const list = toBlePackets(sampleSentences(40), 20);
+  let i = 0;
+  $('source').textContent = 'Source: sample recording (not your device), split into 20-byte packets';
+  log('<span class="pk">-- replaying a sample in 20-byte BLE-sized packets --</span>');
+  $('replay').textContent = 'Stop replay';
+  replayTimer = setInterval(() => {
+    if (i >= list.length) { clearInterval(replayTimer); replayTimer = null; $('replay').textContent = 'Replay again'; return; }
+    feed(list[i++]);
+  }, 60);
+});
+function feed(text) {
+  packets++;
+  log(`<span class="pk">packet ${String(packets).padStart(4, ' ')}:</span> ${esc(JSON.stringify(text))}`);
+  stream.push(text);
+  updateStats();
+}
+
+// ---------- phone GPS ----------
+$('phone').addEventListener('click', () => {
+  if (!('geolocation' in navigator)) { $('phoneout').textContent = 'This browser has no location access.'; return; }
+  $('phoneout').textContent = 'Asking the phone for its position...';
+  navigator.geolocation.getCurrentPosition(
+    (p) => { $('phoneout').textContent = `Phone: ${p.coords.latitude.toFixed(6)}, ${p.coords.longitude.toFixed(6)}, accurate to about ${Math.round(p.coords.accuracy)} m. Useful to compare against the device.`; },
+    (e) => { $('phoneout').textContent = `No phone position (${e.message}).`; },
+    { enableHighAccuracy: true, timeout: 15000 });
+});
+
+// ---------- Bluetooth ----------
+const state = (m) => { $('state').innerHTML = m; };
+$('connect').addEventListener('click', async () => {
+  const custom = $('custom').value.trim().toLowerCase();
+  const optionalServices = [...DEFAULT_SERVICES];
+  if (custom) optionalServices.push(/^[0-9a-f]{4}$/.test(custom) ? parseInt(custom, 16) : custom);
+  try {
+    device = await navigator.bluetooth.requestDevice({ acceptAllDevices: true, optionalServices });
+  } catch (e) { state(e.name === 'NotFoundError' ? 'No device chosen.' : esc(e.message)); return; }
+  $('devname').textContent = device.name || 'Unnamed device';
+  reconnector?.stop();
+  reconnector = autoReconnect(device, { onState: (m) => state(esc(m)), onReconnected: (server) => explore(server, true) });
+  try {
+    state('Connecting...');
+    const server = await device.gatt.connect();
+    await explore(server, false);
+    $('disconnect').disabled = false;
+  } catch (e) { state('Could not connect: ' + esc(e.message)); }
+});
+$('disconnect').addEventListener('click', () => {
+  reconnector?.stop();
+  if (device?.gatt.connected) device.gatt.disconnect();
+  listening.clear();
+  state('Disconnected.'); $('disconnect').disabled = true;
+});
+
+async function explore(server, resubscribe) {
+  const services = await server.getPrimaryServices();
+  $('source').textContent = `Source: ${device.name || 'your device'}`;
+  state(`<b>Connected.</b> ${services.length} service${services.length === 1 ? '' : 's'} visible.`);
+  const box = $('services'); box.innerHTML = '';
+  for (const s of services) {
+    const el = document.createElement('div'); el.className = 'svc';
+    el.innerHTML = `<h3>${esc(nameOf(s.uuid) || 'Unknown service')}<small>${s.uuid}</small></h3>`;
+    let chars = [];
+    try { chars = await s.getCharacteristics(); } catch { /* some services hide theirs */ }
+    for (const ch of chars) {
+      const row = document.createElement('div'); row.className = 'ch';
+      const p = props(ch);
+      row.innerHTML = `<div>${esc(nameOf(ch.uuid) || 'Characteristic')}<small>${ch.uuid} &middot; ${p.join(', ')}</small></div><div class="row"></div><div class="val"></div>`;
+      const btns = row.children[1], val = row.children[2];
+      if (p.includes('read')) btns.append(button('Read', async () => {
+        const d = decode(ch.uuid, await ch.readValue());
+        val.textContent = d.meaning || (d.printable ? d.text : d.hex);
+      }));
+      if (p.includes('notify') || p.includes('indicate')) {
+        const b = button(listening.has(ch.uuid) ? 'Stop' : 'Listen', () => toggleListen(ch, b));
+        btns.append(b);
+        if (resubscribe && listening.has(ch.uuid)) { await subscribe(ch); b.textContent = 'Stop'; }
+      }
+      if (p.includes('write') || p.includes('writeWithoutResponse')) btns.append(button('Send text', async () => {
+        const t = prompt('Text to send to the device (a newline is added):');
+        if (t == null) return;
+        await ch.writeValue(new TextEncoder().encode(t + '\r\n'));
+        log(`<span class="pk">sent to ${ch.uuid.slice(0, 8)}:</span> ${esc(t)}`);
+      }));
+      el.append(row);
+    }
+    box.append(el);
+  }
+}
+function button(label, fn) {
+  const b = document.createElement('button'); b.className = 'btn sm'; b.textContent = label;
+  b.addEventListener('click', async () => { try { await fn(); } catch (e) { log(`<span class="bad">${esc(e.message)}</span>`); } });
+  return b;
+}
+function onValue(e) {
+  const ch = e.target, d = decode(ch.uuid, ch.value);
+  packets++;
+  log(`<span class="pk">${ch.uuid.slice(0, 8)} (${d.bytes.length} B):</span> ${esc(d.printable ? JSON.stringify(d.text) : d.hex)}`);
+  if (d.printable) stream.push(d.text);
+  updateStats();
+}
+async function subscribe(ch) {
+  await ch.startNotifications();
+  ch.removeEventListener('characteristicvaluechanged', onValue);
+  ch.addEventListener('characteristicvaluechanged', onValue);
+}
+async function toggleListen(ch, b) {
+  if (listening.has(ch.uuid)) {
+    await ch.stopNotifications().catch(() => {}); ch.removeEventListener('characteristicvaluechanged', onValue);
+    listening.delete(ch.uuid); b.textContent = 'Listen'; return;
+  }
+  await subscribe(ch); listening.set(ch.uuid, ch); b.textContent = 'Stop';
+  log(`<span class="pk">-- listening to ${esc(nameOf(ch.uuid) || ch.uuid)} --</span>`);
+}
+</script>
+</body>
+</html>

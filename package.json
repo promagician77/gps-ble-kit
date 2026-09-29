@@ -1,0 +1,15 @@
+{
+  "name": "gps-ble-kit",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Connect to a Bluetooth GPS device from the browser and decode its data. Tested NMEA parser for BLE streams.",
+  "scripts": {
+    "test": "node --test tests/nmea.test.mjs",
+    "start": "node init && npx --yes serve . -l 3000",
+    "deploy": "npx --yes vercel --prod"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
